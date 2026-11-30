@@ -98,25 +98,7 @@ function addTextEntry(itemKey, initialText, isNewEntry) {
     // Create an event listener to save the entry when it changes
     // (i.e. when the user types into the textarea)
     function saveEntry() {
-        // A new version of this function is created every time addTextEntry is called,
-        // so it can access all the variables available in this call to addTextEntry
-        console.log("saveEntry called with variables in scope:", {
-            itemKey,
-            initialText,
-            isNewEntry,
-            textElement,
-        });
-
-        // Save the text entry:
-        var textElement = this;
-        var itemKey = "diary" + Date.now();
-        var entryText = textElement.value;
-
-        makeDiaryItem("text", entryText);
-        localStorage.setItem(itemKey, makeDiaryItem("text", entryText));
-        // Get the textarea element's current value,make a text item using the value,store the item in local storage using the given key
-        
-        
+        localStorage.setItem(itemKey, makeDiaryItem("text", textElement.value));
     }
 
     
@@ -182,7 +164,12 @@ function processFile(changeEvent) {
 
         // Add a new image entry, using the current timestamp to make a key
         var itemKey = "diary" + Date.now();
-        addImageEntry(itemKey, dataUrl);
+        try {
+            localStorage.setItem(itemKey, makeDiaryItem("image", dataUrl));
+            addImageEntry(itemKey, dataUrl);
+        } catch (error) {
+            alert("Sorry, that photo is too large to save.");
+        }
     }
     // read a file when it is selected:
     var reader = new FileReader();
