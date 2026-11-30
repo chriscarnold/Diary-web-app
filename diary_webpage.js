@@ -104,7 +104,7 @@ function addTextEntry(itemKey, initialText, isNewEntry) {
     
     // Connect the saveEntry event listener to the textarea element 'change' event
     
-    textElement.addEventListener("change", saveEntry);  
+    textElement.addEventListener("input", saveEntry);  
 }
 
 /**
@@ -155,6 +155,8 @@ function processFile(changeEvent) {
     });
 
     let file = changeEvent.target.files[0];
+
+    if (!file) return;
 
     // Create a function to add an image entry using a data URL
     function addImage(dataUrl) {
