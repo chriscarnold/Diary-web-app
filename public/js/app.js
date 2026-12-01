@@ -146,6 +146,41 @@ function addPhotoClick() {
 }
 
 /**
+ * Shrink an image so its longest side is at most maxSize pixels
+ * @param dataUrl Data URL of the original image
+ * @param maxSize Maximum width or height in pixels
+ * @param callback Function to call with the resized data URL
+ */
+function resizeImage(dataUrl, maxSize, callback) {
+    var img = new Image();
+
+    img.onload = function () {
+        // Work out the scale (never enlarge small images)
+        var scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+
+        // Make a canvas of the new size
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+
+        // White background, so transparent PNGs don't turn black as JPEGs
+        var context = canvas.getContext("2d");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw the image scaled down, then export as JPEG at 80% quality
+        context.drawImage(img, 0, 0, canvas.width, canvas.height);
+        callback(canvas.toDataURL("image/jpeg", 0.8));
+    };
+
+    img.onerror = function () {
+        alert("Sorry, that file couldn't be read as an image.");
+    };
+
+    img.src = dataUrl;
+}
+
+/**
  * Function to handle file input 'change' event
  * @param changeEvent file input 'change' event data
  */
@@ -176,9 +211,9 @@ function processFile(changeEvent) {
     // read a file when it is selected:
     var reader = new FileReader();
     reader.onload = function (event) {
-        var dataUrl = event.target.result;
-        addImage(dataUrl);  
-    }
+        // Shrink the photo before saving it
+        resizeImage(event.target.result, 1000, addImage);
+    };
     reader.readAsDataURL(file);
     // Clear the file selection (allows selecting the same file again)
     changeEvent.target.value = "";
@@ -264,4 +299,4 @@ function initialize() {
 }
 
 // Connect event listeners and start the application when the page loads
-window.addEventListener("load", initialize);
+window.addEventListener("DOMContentLoaded", initialize);
