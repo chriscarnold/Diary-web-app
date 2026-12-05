@@ -97,8 +97,22 @@ function addTextEntry(itemKey, initialText, isNewEntry) {
 
     // Create an event listener to save the entry when it changes
     // (i.e. when the user types into the textarea)
+    // Warn only once per failure, not on every keystroke
+    var hasWarned = false;
+
     function saveEntry() {
-        localStorage.setItem(itemKey, makeDiaryItem("text", textElement.value));
+        try {
+            localStorage.setItem(itemKey, makeDiaryItem("text", textElement.value));
+            hasWarned = false;
+        } catch (error) {
+            // Most likely storage is full (e.g. too many photos)
+            console.error("Could not save entry:", error);
+            if (!hasWarned) {
+                hasWarned = true;
+                alert("Sorry, this entry couldn't be saved because storage is full. " +
+                    "Delete some photos or entries to make room.");
+            }
+        }
     }
 
     
@@ -249,18 +263,27 @@ function showEntries() {
     for (var index = 0; index < diaryKeys.length; index++) {
         var key = diaryKeys[index];
 
-        // Assume the item is a JSON string and decode it
-        var item = JSON.parse(localStorage.getItem(key));
+        // Decode the item; skip anything that isn't valid diary JSON
+        // (e.g. other data on the same origin whose key starts with "diary")
+        var item;
+        try {
+            item = JSON.parse(localStorage.getItem(key));
+        } catch (error) {
+            console.error("Skipping unreadable item " + key + ":", error);
+            continue;
+        }
 
-        if (item.type == "text") {
+        if (!item || typeof item !== "object") {
+            console.error("Skipping unexpected item " + key + ":", item);
+        } else if (item.type == "text") {
             // Assume the data attribute is text
             addTextEntry(key, item.data, false);
         } else if (item.type == "image") {
             // Assume the data attribute is an image URL
             addImageEntry(key, item.data);
         } else {
-            // This should never happen - show an error and give up
-            console.error("Unexpected item: " + item);
+            // Unknown type - show an error and skip it
+            console.error("Unexpected item " + key + ":", item);
         }
     }
 }
