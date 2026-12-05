@@ -39,12 +39,13 @@ function addSection(itemKey, childElement) {
     function deleteEntry() {
         // A new version of this function is created every time addSection is called,
         // so it can access all the variables available in this call to addSection
-        console.log("deleteEntry called with variables in scope:", {
-            itemKey,
-            childElement,
-            sectionElement,
-            deleteButton,
-        });
+
+        // Ask before deleting, unless it's an empty text entry (nothing to lose)
+        var isEmptyText = childElement.tagName == "TEXTAREA" && childElement.value == "";
+        var what = childElement.tagName == "IMG" ? "photo" : "entry";
+        if (!isEmptyText && !confirm("Delete this " + what + "? This can't be undone.")) {
+            return;
+        }
 
         // Remove the section from the page
         sectionElement.parentNode.removeChild(sectionElement);
@@ -82,6 +83,8 @@ function addTextEntry(itemKey, initialText, isNewEntry) {
     var textElement = document.createElement("textarea");
     textElement.rows = 5;
     textElement.placeholder = "(new entry)";
+    // Give screen readers a name for the text box
+    textElement.setAttribute("aria-label", "Diary entry");
 
     // Set the textarea's value to the given text 
     textElement.value = initialText;
@@ -102,7 +105,13 @@ function addTextEntry(itemKey, initialText, isNewEntry) {
 
     function saveEntry() {
         try {
-            localStorage.setItem(itemKey, makeDiaryItem("text", textElement.value));
+            if (textElement.value == "") {
+                // Don't keep blank entries: an emptied entry is removed from
+                // storage, so it won't come back as a blank note after reloading
+                localStorage.removeItem(itemKey);
+            } else {
+                localStorage.setItem(itemKey, makeDiaryItem("text", textElement.value));
+            }
             hasWarned = false;
         } catch (error) {
             // Most likely storage is full (e.g. too many photos)
@@ -199,20 +208,12 @@ function resizeImage(dataUrl, maxSize, callback) {
  * @param changeEvent file input 'change' event data
  */
 function processFile(changeEvent) {
-    console.log("processFile called with arguments:", {
-        changeEvent,
-    });
-
     let file = changeEvent.target.files[0];
 
     if (!file) return;
 
     // Create a function to add an image entry using a data URL
     function addImage(dataUrl) {
-        console.log("addImage called with arguments:", {
-            dataUrl,
-        });
-
         // Add a new image entry, using the current timestamp to make a key
         var itemKey = "diary" + Date.now();
         try {
@@ -289,15 +290,26 @@ function showEntries() {
 }
 
 /**
+ * Check whether local storage can be used
+ * @returns true if local storage is available
+ */
+function storageAvailable() {
+    try {
+        // When storage is blocked (e.g. cookies disabled), just reading
+        // window.localStorage throws an error instead of returning nothing
+        return !!window.localStorage && localStorage.length >= 0;
+    } catch (error) {
+        return false;
+    }
+}
+
+/**
  * Function to connect event listeners and start the application
  */
 function initialize() {
-    // A rough check for local storage support
-    if (!window.localStorage) {
-        // This check is not 100% reliable, but is sufficient for our demo, see e.g.
-        // https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API/Using_the_Web_Storage_API#Testing_for_availability
-
-        // This could be more elegant too, but is sufficient for our demo
+    // Check for local storage support
+    if (!storageAvailable()) {
+        // This could be more elegant, but is sufficient for our demo
         document.querySelector("main").outerHTML =
             "<h1>Error: localStorage not supported!</h1>";
 

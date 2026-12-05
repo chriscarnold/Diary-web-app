@@ -125,7 +125,7 @@ h1 {
     }
 }
 
-@media screen and (max-width: 54rem) {
+@media screen and (max-width: 64rem) {
     main {
         /* Three evenly spaced columns for small laptops or ipad pro*/
         grid-template-columns: 1fr 1fr 1fr;
